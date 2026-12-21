@@ -5,12 +5,18 @@ platforms: [youtube, tiktok, instagram]   # où tu publies
 campaigns:
   source: apify            # "apify" (automatique) ou "file" (campaigns.yaml rempli à la main)
   apify_actor: automation-lab~whop-content-rewards-scraper
-  apify_input: {}          # options de l'acteur Apify, si besoin
+  apify_input:             # options du scraper Apify
+    status: active
+    campaignType: clipping
+    sortBy: budget-left
+    maxItems: 60
+    enrichDetails: true    # récupère les règles et les liens de contenu de chaque campagne
+    minRewardPer1kUsd: 1
   # --- Filtres "ça vaut le coup ?" (0 token IA, calcul simple) ---
   min_budget_left: 300           # ignorer s'il reste moins que ça
-  min_budget_left_ratio: 0.15    # ignorer si moins de 15 % du budget reste (ex : 9 500 / 10 000 déjà payés)
-  min_cpm: 0.5                   # ignorer si moins de 0,50 pour 1000 vues
-  min_days_left: 3               # ignorer si le budget sera vide avant que les vues arrivent
+  min_budget_left_ratio: 0.5     # ignorer si moins de 50 % du budget reste (les vues arrivent en plusieurs jours)
+  min_cpm: 1.0                   # ignorer si moins de 1 $ pour 1000 vues (médiane du marché ~1,10-1,30 $)
+  min_days_left: 5               # ignorer si le budget sera vide avant que les vues arrivent
   top_n: 3                       # nombre de campagnes travaillées par exécution
   # Bonus par thème (les vues viennent plus facilement sur certains sujets)
   category_weights:
@@ -27,7 +33,7 @@ production:
   clips_per_video: 3
   videos_per_campaign: 2
   min_clip_seconds: 20
-  max_clip_seconds: 59
+  max_clip_seconds: 45        # 22-45 s = la zone qui marche le mieux
   max_source_minutes: 240    # ignore les vidéos plus longues
   layout: blur               # "blur" (vidéo entière + fond flou) ou "crop" (recadrage plein écran centré)
   whisper_model: small       # tiny/base/small/medium : plus gros = plus précis mais plus lent

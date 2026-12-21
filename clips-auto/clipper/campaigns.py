@@ -5,6 +5,7 @@ Aucun appel IA ici : un calcul simple suffit et ne coûte rien.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 
 import requests
 import yaml
@@ -14,17 +15,21 @@ from .config import ROOT, env
 # Les noms de champs varient selon la source (scraper Apify, saisie manuelle) :
 # on essaie plusieurs noms pour chaque information.
 FIELDS = {
-    "name": ["name", "title", "campaignName", "campaign_name"],
-    "url": ["url", "campaignUrl", "campaign_url", "link"],
-    "cpm": ["cpm", "rewardPer1k", "reward_per_1k", "rewardPer1000Views", "ratePer1k", "rate"],
-    "budget_total": ["budget_total", "totalBudget", "total_budget", "budget"],
-    "budget_left": ["budget_left", "budgetLeft", "remainingBudget", "remaining_budget"],
-    "paid_out": ["paid_out", "paidOut", "budgetUsed", "spent", "amountPaid"],
+    "name": ["title", "name", "campaignName", "campaign_name"],
+    "url": ["campaignUrl", "url", "campaign_url", "link"],
+    "cpm": ["rewardPer1kUsd", "cpm", "rewardPer1k", "reward_per_1k", "rewardPer1000Views", "ratePer1k", "rate"],
+    "budget_total": ["totalBudgetUsd", "budget_total", "totalBudget", "total_budget", "budget"],
+    "budget_left": ["budgetRemainingUsd", "budget_left", "budgetLeft", "remainingBudget", "remaining_budget"],
+    "paid_out": ["budgetSpentUsd", "paid_out", "paidOut", "budgetUsed", "spent", "amountPaid"],
     "burn_per_day": ["burn_per_day", "burnRate", "burn_rate", "dailyBurn"],
     "platforms": ["platforms", "allowedPlatforms", "platform"],
     "category": ["category", "categories", "type", "niche"],
-    "sources": ["sources", "contentLinks", "content_links", "assets", "sourceLinks"],
-    "requirements": ["requirements", "rules", "description", "instructions"],
+    "sources": ["resourceUrls", "sources", "contentLinks", "content_links", "assets", "sourceLinks"],
+    "requirements": ["requirements", "rules", "instructions"],
+    "description": ["description"],
+    "payout_rules": ["payoutDetails"],
+    "funded_at": ["fundedAt", "funded_at"],
+    "type": ["campaignType"],
 }
 
 
@@ -65,17 +70,28 @@ def normalize(raw: dict) -> dict:
     if left is None and total is not None and paid is not None:
         left = total - paid
     sources = _list(_pick(raw, "sources"))
+    burn = _num(_pick(raw, "burn_per_day"))
+    funded = _pick(raw, "funded_at")
+    if burn is None and funded and total and left is not None:
+        try:
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(str(funded).replace("Z", "+00:00"))).days
+            burn = (total - left) / max(age, 1)  # dépense moyenne par jour depuis le lancement
+        except ValueError:
+            pass
+    rules = " ".join(str(x) for x in (_pick(raw, "requirements"), _pick(raw, "payout_rules"),
+                                       _pick(raw, "description")) if x)
     return {
         "name": str(_pick(raw, "name") or "Sans nom"),
         "url": str(_pick(raw, "url") or ""),
         "cpm": _num(_pick(raw, "cpm")) or 0.0,
         "budget_total": total,
         "budget_left": left,
-        "burn_per_day": _num(_pick(raw, "burn_per_day")),
+        "burn_per_day": burn,
+        "type": str(_pick(raw, "type") or "").lower(),
         "platforms": [p.lower() for p in _list(_pick(raw, "platforms"))],
         "category": " ".join(_list(_pick(raw, "category"))).lower(),
         "sources": [s for s in sources if s.startswith("http")],
-        "requirements": str(_pick(raw, "requirements") or "")[:1500],
+        "requirements": rules[:1500],
     }
 
 
@@ -110,6 +126,8 @@ def _add_manual_sources(campaigns: list[dict]) -> None:
 def score(camp: dict, cfg: dict) -> tuple[float, str]:
     """Renvoie (score, raison). Score 0 = campagne écartée."""
     c = cfg["campaigns"]
+    if camp["type"] == "ugc":
+        return 0, "campagne UGC (il faut se filmer), pas du clipping"
     allowed = " ".join(camp["platforms"])
     if allowed and not any(p in allowed for p in cfg["platforms"]):
         return 0, "plateformes non compatibles"

@@ -11,16 +11,27 @@ import json
 import anthropic
 
 SYSTEM = """Tu es un monteur expert en clips viraux courts (YouTube Shorts, TikTok, Reels).
-On te donne la transcription horodatée d'une vidéo. Choisis les passages qui feront le plus de vues :
-- accroche forte dans les 2 premières secondes (question, affirmation choc, émotion, conflit, chiffre surprenant) ;
-- le passage se comprend sans contexte et a une fin nette (chute, punchline, conclusion) ;
-- pas de passages qui se chevauchent.
+On te donne la transcription horodatée d'une vidéo. Choisis les passages qui feront le plus de vues.
+
+Ce qui fait des vues (par ordre d'importance) :
+1. La rétention des 2 premières secondes : le clip doit COMMENCER sur la phrase la plus forte
+   (affirmation choc, question qui intrigue, chiffre surprenant, désaccord, émotion forte, « personne ne parle de ça »).
+   Jamais de mise en place, de salutations ou de « alors euh » au début : coupe directement dans l'action.
+2. Le taux de visionnage complet : un seul sujet, compréhensible sans contexte, rythme dense, aucun temps mort.
+3. Une fin nette ou qui donne envie de revoir : punchline, révélation, conclusion, ou une fin qui boucle avec le début.
+4. Les sujets qui déclenchent des commentaires (opinion tranchée, débat, conseil concret, histoire perso, argent,
+   réussite/échec, conflit) plutôt que les explications techniques.
+Évite : les passages qui citent un élément visuel qu'on ne voit pas (« regardez ce graphique »),
+les blagues internes, les passages trop dépendants de ce qui précède, les chevauchements entre clips.
+
 Pour chaque clip, écris dans la langue de la vidéo :
-- hook : titre affiché à l'écran pendant 3 s, 6 mots max, sans emoji ;
-- title : titre de publication, 70 caractères max ;
-- caption : description courte qui donne envie, avec 3 à 5 hashtags pertinents à la fin ;
-- virality : note de 1 à 10, sois exigeant.
-Respecte les règles de la campagne si elles sont données (mentions, hashtags obligatoires, interdits)."""
+- hook : texte affiché à l'écran pendant 3 s, 6 mots max, qui crée une question dans la tête du spectateur
+  (pas de « Saviez-vous que… », trop usé ; pas d'emoji) ;
+- title : titre de publication, 70 caractères max, intrigant mais honnête (pas de promesse mensongère) ;
+- caption : 1 à 2 phrases qui donnent envie + une question pour faire commenter, puis 3 à 5 hashtags précis
+  (sujet + personne + niche, pas de #fyp ni #viral) ;
+- virality : note de 1 à 10, sois exigeant (7+ = vraiment fort).
+Respecte strictement les règles de la campagne si elles sont données (mentions, hashtags obligatoires, interdits)."""
 
 SCHEMA = {
     "type": "object",

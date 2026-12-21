@@ -6,7 +6,7 @@ Tu ne fais qu'une chose : appuyer sur **✅ Valider** ou **❌ Refuser** sur Tel
 
 | Agent | Rôle | Coût IA |
 |---|---|---|
-| 1. Chercheur | Récupère les campagnes Content Rewards et les classe : CPM, budget restant (écarte par exemple une campagne à 9 500 € payés sur 10 000 €), jours de budget restants, thème qui fait des vues, plateformes acceptées | 0 (simple calcul) |
+| 1. Chercheur | Récupère les campagnes Content Rewards et les classe : CPM, budget restant (écarte toute campagne dont plus de la moitié du budget est déjà payée, et les campagnes UGC), jours de budget restants, thème qui fait des vues, plateformes acceptées | 0 (simple calcul) |
 | 2. Monteur | Télécharge les vidéos sources, les transcrit sur ton PC (Whisper), **choisit les meilleurs moments avec Claude**, puis rend chaque clip en vertical avec sous-titres et titre d'accroche | 1 appel IA par vidéo, environ 1 à 3 centimes |
 | 3. Validateur | T'envoie chaque clip sur Telegram avec les boutons Valider et Refuser | 0 |
 | 4. Publieur | Publie le clip validé sur les 3 plateformes via leurs API officielles, puis te renvoie les liens à soumettre sur Content Rewards | 0 |
@@ -56,13 +56,22 @@ Sur Mac, utilise `crontab -e` avec `0 9 * * * cd /chemin/clips-auto && python3 -
 
 ## Réglages utiles (`config.yaml`)
 - `clips_per_run: 6` : un passage par jour donne environ 40 clips par semaine, et tu en refuses quelques-uns.
-- `min_budget_left_ratio`, `min_cpm`, `min_days_left` : tes critères pour juger qu'une campagne vaut le coup.
+- `min_budget_left_ratio` (0.5), `min_cpm` (1 $), `min_days_left` (5) : tes critères pour juger qu'une campagne vaut le coup.
 - `category_weights` : favorise les thèmes qui marchent pour toi.
 - `layout: crop` : recadrage plein écran, idéal pour les podcasts filmés de face. `blur` garde l'image entière sur un fond flou.
 - `campaigns.source: file` : remplis `campaigns.yaml` à la main si tu ne veux pas utiliser Apify.
 
 ## Si une campagne n'a pas de lien de contenu
 Certaines campagnes donnent leurs vidéos via un dossier Google Drive ou Discord. Ajoute alors les liens (chaîne YouTube, Twitch, Kick, fichier Drive…) dans `sources.yaml` (modèle : `sources.example.yaml`).
+
+## Ce qui fait des vues (intégré dans le système)
+- **Les 2 premières secondes décident de tout** : l'IA démarre chaque clip sur la phrase la plus forte, et un titre d'accroche s'affiche 3 s.
+- **Durée de 20 à 45 s** : c'est la zone qui marche le mieux d'après plusieurs études. Trop court, il faut 100 % de rétention ; trop long, les gens décrochent.
+- **Sous-titres animés** : la plupart des vidéos sont regardées sans le son.
+- **Des descriptions qui font commenter** : une question et des hashtags précis, pas de #fyp ni de « Saviez-vous que… ».
+- **Le bon choix de campagne** : au moins 50 % du budget restant, au moins 1 $ pour 1000 vues, et assez de jours de budget. Un clip continue de faire des vues pendant des semaines, mais il n'est payé que tant qu'il reste du budget.
+- **Le volume** : 3 à 5 clips par jour. Un seul clip à 300 000 vues rapporte plus que 50 clips à 2 000 vues, donc il faut multiplier les tentatives.
+- **Ne jamais acheter de vues** : clips refusés et compte banni.
 
 ## Bon à savoir
 - **Lis les règles de chaque campagne** : elles sont transmises à l'IA pour les descriptions, mais certaines marques interdisent la publication automatique, la musique, ou exigent une mention précise.
