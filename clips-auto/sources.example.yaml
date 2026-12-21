@@ -1,6 +1,0 @@
-# Optionnel : liens de contenu à clipper par campagne, quand Content Rewards
-# ne les fournit pas automatiquement (ex : chaîne YouTube/Twitch de la marque,
-# fichier Google Drive). La clé = un morceau du nom de la campagne.
-"Nom de la campagne":
-  - https://www.youtube.com/@chaine_de_la_marque/videos
-  - https://www.twitch.tv/streamer/videos
